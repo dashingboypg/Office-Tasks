@@ -1,0 +1,10 @@
+node_modules/
+dist/
+app/docx.js
+app/jszip.js
+app/pdf.js
+app/pdf.worker.js
+*.pdf
+*.docx
+*.xlsx
+.env

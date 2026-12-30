@@ -1,0 +1,50 @@
+// Gives the page the same services it has inside Claude, from this computer: storage, saving files and reading.
+{
+const os=window.office,subs={};
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const snap=rows=>({metadata:{fromCache:false},docs:rows.map(([id,d])=>({id,exists:true,data:()=>d}))});
+const fire=async c=>{const rows=Object.entries(await os.list(c)).sort((a,b)=>(b[1].at||0)-(a[1].at||0));(subs[c]||[]).forEach(f=>f(snap(rows)))};
+const doc=p=>{const[c,id]=p.split('/'),w=op=>async d=>{await os.write(c,id,op,d??null);await fire(c)};return{set:w('set'),update:w('update'),delete:w('delete')}};
+const db={doc,collection:c=>{const q={orderBy:()=>q,limit:()=>q,onSnapshot(f){(subs[c]??=[]).push(f);fire(c);return()=>{subs[c]=subs[c].filter(x=>x!==f)}},add:async d=>{const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await doc(c+'/'+id).set(d);return{id}}};return q}};
+const downloads={async save({filename,data}){const b=new Uint8Array(await new Blob([data]).arrayBuffer());if(!await os.save(filename,b))throw{code:'declined'};return{status:'saved'}}};
+
+const HOW={chat:'Reading is free through your own Claude chat: you attach the PDF there and paste the answer here.',claude:'Page images are sent to Anthropic with your Claude API key, which is charged for each use.',gemini:'Page images are sent to Google with your paid Gemini API key, which is charged for each use.'};
+let set={mode:'chat'};
+const refresh=async()=>{set=await os.settings();document.getElementById('how').textContent=HOW[set.mode]};
+
+function dialog(title,...body){const d=el('dialog',{className:'dlg'},el('h2',{textContent:title}),...body);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();return d}
+const parse=t=>{for(const x of [t,(t.match(/```(?:json)?\s*([\s\S]*?)```/)||[])[1],t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)])try{const v=JSON.parse(x);if(v&&typeof v==='object')return v}catch{}return null};
+
+// Free reading: the person carries the question to claude.ai and the answer back.
+function viaChat(prompt,o){return new Promise((yes,no)=>{
+  const imgs=(o.images||[]).length,ask=(imgs?'The pages of the attached file are the images mentioned below. Use the file only for this answer.\n\n':'')+prompt;
+  const box=el('textarea',{rows:6,placeholder:'Paste Claude’s whole answer here'}),bad=el('p',{className:'bad'}),copy=el('button',{type:'button',className:'go',textContent:'1. Copy the question'}),web=el('button',{type:'button',textContent:'2. Open claude.ai'}),ok=el('button',{type:'button',className:'go',textContent:'4. Use this answer'}),stop=el('button',{type:'button',textContent:'Cancel'});
+  let done=false;
+  const d=dialog(imgs?'Read with your Claude chat':'Ask your Claude chat',el('p',{textContent:imgs?`Start a new chat, paste the question, attach ${o.file?'the file '+o.file:'the same patient PDF'}, and send it.`:'Start a new chat, paste the question and send it. No file is needed.'}),el('div',{className:'btns'},copy,web),el('label',{},'3. Copy Claude’s whole answer and paste it here',box),bad,el('div',{className:'btns'},ok,stop));
+  copy.onclick=async()=>{await os.copy(ask);copy.textContent='1. Copied'};web.onclick=()=>os.openClaude();
+  ok.onclick=()=>{const v=parse(box.value);if(!v){bad.textContent='That is not the whole answer. Copy everything from { to } and paste it again.';return}done=true;d.close();yes(v)};
+  stop.onclick=()=>d.close();d.addEventListener('close',()=>{if(!done)no({code:'cancelled'})});o.signal?.addEventListener('abort',()=>d.close());
+})}
+const sample=async()=>{throw{code:'capability_removed'}};
+sample.limits=async()=>({images:set.mode==='chat'?{maxCount:60,whole:true}:{maxCount:20}});
+sample.json=async(prompt,o={})=>{
+  if(set.mode==='chat')return viaChat(prompt,o);
+  const images=await Promise.all([...(o.images||[])].map(async b=>{const a=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return{type:b.type||'image/jpeg',data:btoa(s)}}));
+  if(o.signal?.aborted)throw{code:'cancelled'};
+  const r=await Promise.race([os.ask(prompt,images),new Promise((_,n)=>o.signal?.addEventListener('abort',()=>n({code:'cancelled'})))]);
+  if(r.code)throw{code:r.code};const v=parse(r.text);if(!v)throw{code:'invalid_json'};return v;
+};
+window.claude={use:async n=>({db,downloads,sample}[n]??null)};
+
+addEventListener('DOMContentLoaded',()=>{refresh();document.getElementById('toRead').onclick=()=>{
+  const mode=el('select',{},...[['chat','My Claude chat (free, copy and paste)'],['claude','Claude API key (automatic, paid)'],['gemini','Gemini API key (automatic, paid)']].map(([v,t])=>el('option',{value:v,textContent:t})));mode.value=set.mode;
+  const key=el('input',{type:'password',autocomplete:'off'}),model=el('input',{type:'text'}),tick=el('input',{type:'checkbox'}),note=el('p'),bad=el('p',{className:'bad'}),K=el('label',{},'API key',key),M=el('label',{},'Model',model),T=el('label',{className:'inc'},tick,'Billing is on for this key. Google may use what is sent on the free tier, and people may read it, so patient papers must not go there.');
+  const show=()=>{const m=mode.value;note.textContent=HOW[m];K.hidden=M.hidden=m==='chat';T.hidden=m!=='gemini';key.placeholder=set.has?.[m]?'Saved. Leave empty to keep it':'';model.value=set.model?.[m]||''};
+  mode.onchange=()=>{tick.checked=false;show()};
+  const ok=el('button',{type:'button',className:'go',textContent:'Save'}),no=el('button',{type:'button',textContent:'Close'});
+  const d=dialog('How should papers be read?',el('label',{},'Reading',mode),note,K,M,T,bad,el('div',{className:'btns'},ok,no));tick.checked=set.mode==='gemini';show();
+  no.onclick=()=>d.close();ok.onclick=async()=>{const m=mode.value;if(m!=='chat'&&!key.value.trim()&&!set.has?.[m]){bad.textContent='Paste the API key.';return}if(m==='gemini'&&!tick.checked){bad.textContent='Tick the box to confirm billing is on.';return}
+    const r=await os.saveSettings({mode:m,key:key.value.trim(),model:model.value.trim()});if(r?.error){bad.textContent=r.error;return}await refresh();d.close()};
+}});
+document.head.append(el('style',{textContent:'.dlg{width:min(620px,92vw);border:1px solid var(--line);border-radius:8px;padding:24px;background:var(--bg);color:var(--ink)}.dlg::backdrop{background:#0008}.dlg h2{font-size:24px;line-height:1.15;margin:0 0 12px}.dlg p{margin:10px 0}.dlg label{display:grid;gap:5px;margin:12px 0;font-weight:500}.dlg label.inc{display:flex;gap:10px}.dlg label[hidden]{display:none}.dlg input:not([type=checkbox]),.dlg select,.dlg textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font:inherit}.dlg .bad{color:light-dark(#b00020,#ff9aa8);font-weight:600}.dlg .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}'}));
+}
