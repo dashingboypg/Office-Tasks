@@ -15,12 +15,23 @@ const refresh=async()=>{set=await os.settings();document.getElementById('how').t
 function dialog(title,...body){const d=el('dialog',{className:'dlg'},el('h2',{textContent:title}),...body);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();return d}
 const parse=t=>{for(const x of [t,(t.match(/```(?:json)?\s*([\s\S]*?)```/)||[])[1],t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)])try{const v=JSON.parse(x);if(v&&typeof v==='object')return v}catch{}return null};
 
+// A plain PDF holding the page pictures, for attaching in claude.ai.
+async function pdfOf(blobs){
+  const enc=new TextEncoder(),parts=[],at=[];let n=0;const w=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);n+=b.length},obj=s=>{at.push(n);w(`${at.length} 0 obj\n${s}`)};
+  w('%PDF-1.4\n');obj('<</Type/Catalog/Pages 2 0 R>>\nendobj\n');obj(`<</Type/Pages/Count ${blobs.length}/Kids[${blobs.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>\nendobj\n`);
+  for(let i=0;i<blobs.length;i++){const b=blobs[i],p=await createImageBitmap(b),W=595,H=Math.round(595*p.height/p.width),k=3+i*3,d=new Uint8Array(await b.arrayBuffer()),c=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>\nendobj\n`);obj(`<</Length ${c.length}>>stream\n${c}\nendstream\nendobj\n`);
+    obj(`<</Type/XObject/Subtype/Image/Width ${p.width}/Height ${p.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`);w(d);w('\nendstream\nendobj\n')}
+  const x=n;w(`xref\n0 ${at.length+1}\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${at.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
 // Free reading: the person carries the question to claude.ai and the answer back.
 function viaChat(prompt,o){return new Promise((yes,no)=>{
   const imgs=(o.images||[]).length,ask=(imgs?'The pages of the attached file are the images mentioned below. Use the file only for this answer.\n\n':'')+prompt;
   const box=el('textarea',{rows:6,placeholder:'Paste Claude’s whole answer here'}),bad=el('p',{className:'bad'}),copy=el('button',{type:'button',className:'go',textContent:'1. Copy the question'}),web=el('button',{type:'button',textContent:'2. Open claude.ai'}),ok=el('button',{type:'button',className:'go',textContent:'4. Use this answer'}),stop=el('button',{type:'button',textContent:'Cancel'});
+  const pages=el('button',{type:'button',textContent:'Save the pages'});pages.onclick=async()=>{pages.disabled=true;try{if(await os.save('Pages for Claude.pdf',await pdfOf(o.images)))pages.textContent='Pages saved'}catch{bad.textContent='The pages could not be saved. Try again.'}pages.disabled=false};
   let done=false;
-  const d=dialog(imgs?'Read with your Claude chat':'Ask your Claude chat',el('p',{textContent:imgs?`Start a new chat, paste the question, attach ${o.file?'the file '+o.file:'the same patient PDF'}, and send it.`:'Start a new chat, paste the question and send it. No file is needed.'}),el('div',{className:'btns'},copy,web),el('label',{},'3. Copy Claude’s whole answer and paste it here',box),bad,el('div',{className:'btns'},ok,stop));
+  const d=dialog(imgs?'Read with your Claude chat':'Ask your Claude chat',el('p',{textContent:imgs?`Start a new chat, paste the question, ${o.original?'attach '+o.original:'save the pages with the button here and attach that PDF'}, and send it.`:'Start a new chat, paste the question and send it. No file is needed.'}),el('div',{className:'btns'},copy,...(imgs&&!o.original?[pages]:[]),web),el('label',{},'3. Copy Claude’s whole answer and paste it here',box),bad,el('div',{className:'btns'},ok,stop));
   copy.onclick=async()=>{await os.copy(ask);copy.textContent='1. Copied'};web.onclick=()=>os.openClaude();
   ok.onclick=()=>{const v=parse(box.value);if(!v){bad.textContent='That is not the whole answer. Copy everything from { to } and paste it again.';return}done=true;d.close();yes(v)};
   stop.onclick=()=>d.close();d.addEventListener('close',()=>{if(!done)no({code:'cancelled'})});o.signal?.addEventListener('abort',()=>d.close());

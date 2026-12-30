@@ -9,7 +9,9 @@ A Windows program for office work. For now it prepares the Gujarati reimbursemen
 
 ## Reading the papers
 
-Press **Reading** in the program to choose:
+Drop in any file: PDF, Word, Excel, PowerPoint, photos, TIFF scans, text or ZIP. Old `.doc` and `.xls` files open too. Files in old Gujarati fonts are turned into pages with Microsoft Office, if it is installed.
+
+Press **How papers are read** to choose:
 
 - **My Claude chat (free):** copy the question, attach the PDF in claude.ai, paste the answer back.
 - **Claude API key** or **Gemini API key:** automatic, charged for each use. Never use a free-tier Gemini key for patient papers.
@@ -27,7 +29,7 @@ While reading, the program lists which required papers are missing. You can chan
 
 ## Backup
 
-In **Office data**, under Backup:
+In **Teach the program**, under Backup:
 
 - **Save backup file** makes one file with everything the program learned, your instructions, tasks and office settings.
 - **Load backup file** brings it back after reinstalling or on another computer.

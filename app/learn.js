@@ -1,4 +1,5 @@
 // Office data: files and typed rules become short facts. A fact is used only after the person keeps it.
+import {openAll,settle} from './files.js';
 const JOBS=['Reimbursement','Paybill','Outsourcing paybill','Electricity bills','Letters and statements','Whole office'];
 const KINDS={order:'Your instruction',rule:'Rule',limit:'Maximum',price:'Local price',rate:'Rate',format:'Wording and contents',detail:'Detail'};
 const START=['Rule book','Finance Department GR','Circular','Old finished case','Blank format','Paybill','Tax sheet','Agency invoice','Attendance','Work order','Local price','Electricity bill','Treasury letter','Head office letter'];
@@ -6,23 +7,7 @@ const CHUNK=40000,MAXPAGES=60;
 // Long digit runs are personal or account numbers, except consumer numbers on electricity bills.
 const hide=(t,job)=>job==='Electricity bills'?t:t.replace(/\d[\d -]{7,}\d/g,m=>m.replace(/\D/g,'').length>=9&&!/^\d{1,4}([ -]\d{1,4}){2}$/.test(m)?'[number hidden]':m);
 
-const xml=s=>new DOMParser().parseFromString(s,'application/xml');
-const tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
-async function readDocx(z){const d=xml(await z.file('word/document.xml').async('string'));return tags(d,'p').map(p=>tags(p,'*').filter(x=>/^(t|tab|br)$/.test(x.localName)&&(x.localName!=='tab'||x.parentNode.localName==='r')).map(x=>x.localName==='t'?x.textContent:' ').join('')).filter(Boolean).join('\n')}
-async function readXlsx(z){
-  const S=z.file('xl/sharedStrings.xml'),ss=S?tags(xml(await S.async('string')),'si').map(i=>tags(i,'t').map(t=>t.textContent).join('')):[];
-  const rel={};tags(xml(await z.file('xl/_rels/workbook.xml.rels').async('string')),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target'));
-  const out=[];
-  for(const s of tags(xml(await z.file('xl/workbook.xml').async('string')),'sheet')){
-    const t=rel[s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')]||'',f=z.file(t.startsWith('/')?t.slice(1):'xl/'+t);if(!f)continue;
-    out.push('SHEET '+s.getAttribute('name'));
-    for(const r of tags(xml(await f.async('string')),'row')){const c=tags(r,'c').map(c=>{const v=tags(c,'v')[0]?.textContent??'',k=c.getAttribute('t'),x=k==='s'?ss[+v]:k==='inlineStr'?tags(c,'t').map(t=>t.textContent).join(''):v,fm=tags(c,'f')[0]?.textContent;return x||fm?c.getAttribute('r')+': '+x+(fm?' [formula ='+fm+']':''):''}).filter(Boolean);if(c.length)out.push(c.join(' | '))}
-  }
-  return out.join('\n');
-}
-// Older Gujarati fonts store English letters, so their text is meaningless unless it is read as a picture.
-const OLD=/(?:typeface|ascii|hAnsi|cs|val)="((?:LMG|TERA ?FONT|TERAFONT|GOPIKA|SAUMIL|GHANSHYAM|HARI ?KRISHNA|SHREE-?GUJ|SHREE ?LIPI|BHARATI ?GUJ|GUJRATI ?SARAS|AAKAR ?OLD|AVANTIKA|SULEKH|KAP)[^"]*)"/i;
-async function oldFont(z){for(const n of ['word/document.xml','word/styles.xml','xl/styles.xml']){const f=z.file(n),m=f&&(await f.async('string')).match(OLD);if(m)return m[1]}return''}
+const jpeg=c=>new Promise((y,n)=>c.toBlob(b=>b?y(b):n(new Error('image')),'image/jpeg',.88));
 function range(s,n){const o=new Set();for(const p of String(s||'').split(',')){const m=p.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(m)for(let i=+m[1];i<=Math.min(n,+(m[2]||m[1]));i++)if(i>0)o.add(i)}return[...o].sort((a,b)=>a-b)}
 const ask=(job,name,what,orders,tag,note)=>`You are reading an office file so that a small government dispensary office in Gujarat, India (Employees' State Insurance scheme) can reuse what is in it. Job: ${job}. File: ${name}. ${tag?`The office person labelled it: ${tag}. `:''}${what}
 
@@ -62,7 +47,7 @@ export function initLearn({$,el,say,sampler,onFacts,onTasks}){
   const rem=f=>{if(f.col!=='local')return db.doc(f.col+'/'+f.id).delete();mine=mine.filter(x=>x.id!==f.id);keepLocal('mySuggestions',mine);merge();return Promise.resolve()};
   // Approving moves a fact from the inbox to the learned list.
   const keep=async(f,text)=>{if(f.col==='facts')return upd(f,{status:'kept',text});const{id,col,...o}=f;await db.doc('facts/'+id).set({...o,text,status:'kept'});await rem(f)};
-  const err=e=>say(e?.code==='quota_exceeded'?'Office data is full. Delete some old items first.':'That could not be saved. Try again.');
+  const err=e=>say(e?.code==='quota_exceeded'?'The list is full. Delete some old items first.':'That could not be saved. Try again.');
   function draw(){
     if(box.contains(document.activeElement)&&document.activeElement.closest('.fact')&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)){late=true;return}
     late=false;$('tags').replaceChildren(...[...new Set([...START,...facts.map(f=>f.tag)].filter(Boolean))].map(t=>el('option',{value:t})));const q=$('find').value.trim().toLowerCase(),job=$('showJob').value;
@@ -96,7 +81,7 @@ export function initLearn({$,el,say,sampler,onFacts,onTasks}){
   const queue=[];
   function stage(files){
     if($('feedFile').disabled)return;say('');
-    for(const f of files){const q={f,tag:'',note:'',pages:'',keep:true},pdf=/\.pdf$/i.test(f.name);
+    for(const f of files){const q={f,tag:'',note:'',pages:'',keep:true},pdf=!/\.(docx?|xlsx?|csv|txt|jpe?g|png)$/i.test(f.name);
       const inp=(k,l,o={})=>{const i=el(k==='note'?'textarea':'input',{...(k==='note'?{rows:2}:{type:'text'}),...o});if(k==='tag')i.setAttribute('list','tags');i.oninput=()=>{q[k]=i.value.trim()};return el('label',{className:'l'},l,i)};
       const c=el('input',{type:'checkbox',checked:true});c.onchange=()=>{q.keep=c.checked};
       const x=el('button',{type:'button',textContent:'Remove'});x.onclick=()=>{queue.splice(queue.indexOf(q),1);q.box.remove();go()};
@@ -107,48 +92,50 @@ export function initLearn({$,el,say,sampler,onFacts,onTasks}){
   const go=()=>{$('feedGo').hidden=!queue.length;$('feedGo').textContent=queue.length>1?`Read ${queue.length} files`:'Read this file'};
   async function feed(){
     if(!queue.length||$('feedFile').disabled)return;
-    if(!db){say('Office data can’t be reached yet. Open the app from your Claude account and try again.');return}
-    say('');prog('Opening');const job=$('job').value;let got=0,gotT=0,cur=null;const bad=[],done=q=>{queue.splice(queue.indexOf(q),1);q.box.remove()};
+    if(!db){say('What it learned can’t be reached yet. Open the app from your Claude account and try again.');return}
+    say('');prog('Opening');const job=$('job').value;let got=0,gotT=0,cur=null;const bad=[],warn=[],done=q=>{queue.splice(queue.indexOf(q),1);q.box.remove()};
     try{
       const s=await sampler(),lim=await s?.limits?.().catch(()=>null);if(!s)throw{code:'none'};
       const per=lim?.images?.whole?MAXPAGES:Math.min(8,lim?.images?.maxCount||0);
-      const send=async(what,images,name,first)=>{ctl=new AbortController();const r=await s.json(ask(job,name,what,orders(job),cur.tag,cur.note),{file:name,...(images?{images}:{}),modelTier:'default',signal:ctl.signal,cache:false});
+      const send=async(what,images,name,first,original)=>{ctl=new AbortController();const r=await s.json(ask(job,name,what,orders(job),cur.tag,cur.note),{file:name,original:original?name:'',...(images?{images}:{}),modelTier:'default',signal:ctl.signal,cache:false});
         got+=await add((Array.isArray(r?.facts)?r.facts:[]).slice(0,60).map(f=>({...f,kind:f.kind==='order'?'rule':f.kind,job,tag:cur.tag,note:'',from:name+(images&&Number(f.page)>0?', page '+(first?first[Number(f.page)-1]??'':f.page):'')})),'pending');
         gotT+=await onTasks((Array.isArray(r?.tasks)?r.tasks:[]).slice(0,15).map(t=>({...t,title:hide(String(t.title||''),job),job,from:name,sure:t.sure!==false&&+t.day>=1})))};
-      for(const q of [...queue]){const f=q.f;cur=q;
-        const ext=(f.name.split('.').pop()||'').toLowerCase();prog('Reading '+f.name);
-        if(ext==='pdf'){
-          if(!per){bad.push(f.name+': pictures can’t be read here');continue}
-          const lib=await import('./pdf.js');lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.js',document.baseURI).href;
-          const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-          let pages=range(q.pages,doc.numPages);
-          if(!pages.length){if(doc.numPages>MAXPAGES){bad.push(`${f.name}: it has ${doc.numPages} pages. Type which pages to read, up to ${MAXPAGES} at a time`);continue}pages=Array.from({length:doc.numPages},(_,i)=>i+1)}
-          if(pages.length>MAXPAGES){bad.push(`${f.name}: choose up to ${MAXPAGES} pages at a time`);continue}
-          for(let i=0;i<pages.length;i+=per){const set=pages.slice(i,i+per),im=[];prog(`Reading ${f.name}, page ${set[0]} of ${doc.numPages}`);
-            for(const n of set){const p=await doc.getPage(n),w=p.getViewport({scale:1300/p.getViewport({scale:1}).width}),c=el('canvas',{width:Math.round(w.width),height:Math.round(w.height)});await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:w,background:'#fff'}).promise;im.push(await new Promise((y,x)=>c.toBlob(b=>b?y(b):x(new Error('image')),'image/jpeg',.88)))}
-            await send(`The images are ${set.length} pages, in order. In "page", give the image's position, starting at 1.`,im,f.name,set)}
-        }else if(/^(jpe?g|png|webp)$/.test(ext)){if(!per){bad.push(f.name+': pictures can’t be read here');continue}await send('The image is one page or photo. Use page 1.',[f],f.name)}
-        else if(/^(docx|xlsx|xlsm|csv|txt)$/.test(ext)){
-          let t;if(/^(csv|txt)$/.test(ext))t=await f.text();else{const z=await window.JSZip.loadAsync(await f.arrayBuffer());t=ext==='docx'?await readDocx(z):await readXlsx(z);const o=await oldFont(z);if(o){const g=(t.match(/[\u0A80-\u0AFF]/g)||[]).length;if(!g){bad.push(`${f.name}: it uses the old Gujarati font ${o}. Save it as PDF and drop the PDF here`);continue}bad.push(`${f.name}: parts in the old font ${o} may be read wrongly. Check those facts, or drop a PDF of it`)}}
-          if(!t.trim()){bad.push(f.name+': no text found');continue}
-          if(t.length>CHUNK*8){bad.push(f.name+': too long, only the first part was read');t=t.slice(0,CHUNK*8)}
-          t=hide(t,job);for(let i=0;i<t.length;i+=CHUNK)await send('Its text follows between the lines.\n-----\n'+t.slice(i,i+CHUNK)+'\n-----',null,f.name);
-        }else bad.push(f.name+(/^(xls|doc)$/.test(ext)?`: old format. Open it in Office and save it as .${ext}x`:': this file type can’t be read'));
+      for(const q of [...queue]){const f=q.f,was=bad.length;cur=q;prog('Opening '+f.name);
+        for(const x of await openAll([f])){const it=await settle(x,'text'),name=x.name;
+          if(it.type==='bad'){bad.push(name+': '+it.why);continue}if(it.warn)warn.push(name+': '+it.warn);
+          if(it.type==='text'){let t=it.text;if(t.length>CHUNK*8){warn.push(name+': very long, so only the first part was read');t=t.slice(0,CHUNK*8)}
+            t=hide(t,job);for(let i=0;i<t.length;i+=CHUNK){prog(`Reading ${name}`);await send('Its text follows between the lines.\n-----\n'+t.slice(i,i+CHUNK)+'\n-----',null,name)}continue}
+          if(!per){bad.push(name+': pictures can’t be read here');continue}
+          try{
+            if(it.type==='pdf'){
+              const lib=await import('./pdf.js');lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.js',document.baseURI).href;
+              const doc=await lib.getDocument({data:it.bytes.slice(),isEvalSupported:false}).promise;
+              let pages=range(q.pages,doc.numPages);const whole=!pages.length;
+              if(whole){if(doc.numPages>MAXPAGES){bad.push(`${name}: it has ${doc.numPages} pages. Type which pages to read, up to ${MAXPAGES} at a time`);continue}pages=Array.from({length:doc.numPages},(_,i)=>i+1)}
+              if(pages.length>MAXPAGES){bad.push(`${name}: choose up to ${MAXPAGES} pages at a time`);continue}
+              for(let i=0;i<pages.length;i+=per){const set=pages.slice(i,i+per),im=[];prog(`Reading ${name}, page ${set[0]} of ${doc.numPages}`);
+                for(const n of set){const p=await doc.getPage(n),w=p.getViewport({scale:1300/p.getViewport({scale:1}).width}),c=el('canvas',{width:Math.round(w.width),height:Math.round(w.height)});await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:w,background:'#fff'}).promise;im.push(await jpeg(c))}
+                await send(`The images are ${set.length} pages, in order. In "page", give the image's position, starting at 1.`,im,name,set,whole&&!it.made&&x.name===f.name&&set.length===pages.length)}
+            }else{const im=[];for(const b of it.blobs||[it.blob]){const p=await createImageBitmap(b),k=Math.min(1,1500/p.width),c=el('canvas',{width:Math.round(p.width*k),height:Math.round(p.height*k)}),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(p,0,0,c.width,c.height);im.push(await jpeg(c))}
+              for(let i=0;i<im.length;i+=per){const set=im.slice(i,i+per);prog('Reading '+name);await send(`The images are ${set.length} pages or photos, in order. In "page", give the image's position, starting at 1.`,set,name,set.map((_,n)=>i+n+1))}}
+          }catch(e){if(e?.code)throw e;bad.push(name+(e?.name==='PasswordException'?': it is locked with a password':': it is damaged and could not be opened'))}
+        }
+        if(bad.length>was)continue; // stays in the list, so the person can fix it or remove it
         if(q.note&&q.keep)await add([{job,kind:'order',text:q.note,tag:q.tag,from:'Your comment on '+f.name}],'kept');
         done(q);
       }
-      say([got?`${got} new ${got===1?'fact is':'facts are'} waiting for your OK.`:'',gotT?`${gotT} ${gotT===1?'task was':'tasks were'} found. Open Tasks to check.`:'',got||gotT||bad.length?'':'Nothing new was found.',...bad].filter(Boolean).join(' '));
+      say([got?`${got} new ${got===1?'fact is':'facts are'} waiting for your OK.`:'',gotT?`${gotT} ${gotT===1?'task was':'tasks were'} found. Open Tasks to check.`:'',got||gotT||bad.length?'':'Nothing new was found.',...bad,...warn].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' '));
     }catch(e){const m={cancelled:'Stopped.',bad_key:'The API key was not accepted. Check it under Reading.',not_granted:'Claude was not allowed to read the files.',rate_limited:'Your Claude usage limit is reached for now. Try the rest later.',none:'Claude can’t be reached from here.'}[e?.code]||'Reading stopped because of a problem. Try that file again.';say(m+(got?` ${got} facts were found before that.`:''))}
     finally{prog('');go()}
   }
   $('feedFile').onchange=e=>stage([...e.target.files]);$('feedGo').onclick=feed;$('feedStop').onclick=()=>ctl?.abort();
   (async()=>{
-    db=await window.claude?.use?.('db');if(!db){$('kept').replaceChildren(el('p',{className:'none',textContent:'Office data can’t be reached here. Open the app from your Claude account.'}));return}
+    db=await window.claude?.use?.('db');if(!db){$('kept').replaceChildren(el('p',{className:'none',textContent:'What it learned can’t be reached here. Open the app from your Claude account.'}));return}
     const wait=setTimeout(()=>{$('kept').replaceChildren(el('p',{className:'none',textContent:'Still connecting. Check the internet.'}))},10000);
     merge();
     const rows=s=>s.docs.map(d=>({id:d.id,job:'Whole office',kind:'rule',text:'',from:'',...d.data()})).filter(f=>f.text);
-    if(owner)db.collection('inbox').orderBy('at','desc').limit(1000).onSnapshot(s=>{box2=rows(s);merge()},()=>say('Office data stopped updating. Close the app and open it again.'));
-    unsub=db.collection('facts').orderBy('at','desc').limit(1000).onSnapshot(s=>{if(!s.metadata?.fromCache)clearTimeout(wait);main=rows(s).filter(f=>owner||f.status==='kept');merge()},()=>{clearTimeout(wait);say('Office data stopped updating. Close the app and open it again.')});
+    if(owner)db.collection('inbox').orderBy('at','desc').limit(1000).onSnapshot(s=>{box2=rows(s);merge()},()=>say('The list stopped updating. Close the app and open it again.'));
+    unsub=db.collection('facts').orderBy('at','desc').limit(1000).onSnapshot(s=>{if(!s.metadata?.fromCache)clearTimeout(wait);main=rows(s).filter(f=>owner||f.status==='kept');merge()},()=>{clearTimeout(wait);say('The list stopped updating. Close the app and open it again.')});
   })();
   return{feed:stage,
     orders,

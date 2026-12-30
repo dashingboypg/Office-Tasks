@@ -1,7 +1,7 @@
 {
   "name": "office-tasks",
   "productName": "Office Tasks",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Prepares the reimbursement forwarding file from a patient's papers",
   "author": "dashingboypg",
@@ -13,18 +13,22 @@
     "smoke": "electron . --smoke",
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
+  "dependencies": {
+    "word-extractor": "^1.0.4"
+  },
   "devDependencies": {
     "docx": "9.8.1",
     "electron": "45.8.2",
     "electron-builder": "^26.0.0",
     "jszip": "^3.10.1",
-    "pdfjs-dist": "6.2.108"
+    "pdfjs-dist": "6.2.108",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "build": {
     "appId": "in.dashingboypg.officetasks",
-    "files": ["main.js", "preload.js", "store.js", "ask.js", "backup.js", "claims.js", "app/**"],
+    "files": ["main.js", "preload.js", "store.js", "ask.js", "backup.js", "claims.js", "convert.js", "app/**"],
     "directories": { "output": "dist" },
-    "win": { "target": "nsis" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "artifactName": "Office-Tasks-setup.${ext}" }
   }
 }

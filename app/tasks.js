@@ -51,7 +51,7 @@ export function initTasks({$,el,say,jobs,onCount}){
     const fill=(id,l,none)=>$(id).replaceChildren(...(l.length?l.map(row):[el('p',{className:'none',textContent:none})]));
     $('tFoundBox').hidden=!found.length;fill('tFound',found.map(t=>({t,d:null})),'');$('tFoundH').textContent=`Found in your files (${found.length})`;
     $('tOldBox').hidden=!isNow||!od.length;fill('tOld',od,'');$('tOldH').textContent=`Left from earlier months (${od.length})`;
-    $('tPenH').textContent=`Pending (${pen.length})`;fill('tPen',pen,kept().length?'Nothing pending in this month.':'No tasks yet. Add one, or feed finished work in Office data and tasks found there appear here.');
+    $('tPenH').textContent=`Pending (${pen.length})`;fill('tPen',pen,kept().length?'Nothing pending in this month.':'No tasks yet. Add one, or feed finished work in Teach the program and tasks found there appear here.');
     $('tDonH').textContent=`Done (${don.length})`;fill('tDon',don,'Nothing marked done yet.');
   }
   const go=n=>{const d=new Date(y,m+n,1);y=d.getFullYear();m=d.getMonth();draw()};$('tPrev2').onclick=()=>go(-1);$('tNext2').onclick=()=>go(1);

@@ -2,6 +2,7 @@ node_modules/
 dist/
 app/docx.js
 app/jszip.js
+app/xlsx.js
 app/pdf.js
 app/pdf.worker.js
 *.pdf
