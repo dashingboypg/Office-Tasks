@@ -51,7 +51,7 @@ document.head.append(el('style',{textContent:'.dlg{width:min(620px,92vw);border:
 // Backup: save, load, and an automatic copy in a folder the person picks.
 const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 const COLS=['facts','inbox','tasks','taskbox'],tell=t=>{const m=document.getElementById('msg');m.hidden=!t;m.textContent=t};
-const saved=()=>{let o={};try{o=JSON.parse(localStorage.getItem('office')||'{}')}catch{}return os.setOffice(o)};
+const saved=()=>{let o={};try{o=JSON.parse(localStorage.getItem('office')||'{}');const p=localStorage.getItem('papers');if(p)o.papers=p}catch{}return os.setOffice(o)};
 async function status(i){
   const $=x=>document.getElementById(x);i=i||await os.backupInfo();const fresh=i.last&&i.last>=i.changed;
   $('bkNow').textContent=i.error?'The last automatic backup failed. Check that the folder or drive is there.':!i.count?'Nothing learned yet. If you have a backup file, load it now.':!i.last?'Not backed up yet.':(fresh?'Backed up on ':'Changed since the last backup on ')+when(i.last)+'.';
@@ -66,11 +66,11 @@ addEventListener('DOMContentLoaded',async()=>{
   $('bkOff').onclick=async()=>status(await os.backupFolder(true));
   $('bkLoad').onclick=async()=>{const r=await os.backupPick();if(r.error){tell(r.error);return}if(r.count===undefined)return;
     const use=async all=>{const x=await os.backupRestore(all);if(x.error){tell(x.error);return}
-      if(x.office&&Object.keys(x.office).length)try{localStorage.setItem('office',JSON.stringify(x.office))}catch{}
-      for(const c of COLS)await fire(c);tell(`Backup loaded. ${x.n} ${x.n===1?'item was':'items were'} ${all?'restored':'added'}. Office settings apply from the next patient.`);status()};
+      if(x.office&&Object.keys(x.office).length)try{const{papers,...o}=x.office;if(Object.keys(o).length)localStorage.setItem('office',JSON.stringify(o));if(papers)localStorage.setItem('papers',papers)}catch{}
+      for(const c of COLS)await fire(c);tell(`Backup loaded. ${x.n} ${x.n===1?'item was':'items were'} ${all?'restored':'added'}. ${x.register==='loaded'?'The claim register is back, locked with the password it had. ':x.register==='kept'?'The claim register on this computer was kept. ':''}Office settings apply from the next patient.`);status()};
     if(!r.have){use(true);return}
     const add=el('button',{type:'button',className:'go',textContent:'Add what is missing'}),rep=el('button',{type:'button',textContent:'Replace everything here'}),no=el('button',{type:'button',textContent:'Cancel'});
-    const d=dialog('Load this backup?',el('p',{textContent:`The backup${when(r.saved)?' from '+when(r.saved):''} has ${r.count} ${r.count===1?'item':'items'}. This computer already has ${r.have}.`}),el('p',{textContent:'Adding keeps everything here and brings in only what is not here yet. Replacing removes what is here and uses only the backup.'}),el('div',{className:'btns'},add,rep,no));
+    const d=dialog('Load this backup?',el('p',{textContent:`The backup${when(r.saved)?' from '+when(r.saved):''} has ${r.count} ${r.count===1?'item':'items'}${r.register?' and a locked claim register':''}. This computer already has ${r.have}.`}),el('p',{textContent:'Adding keeps everything here and brings in only what is not here yet. Replacing removes what is here and uses only the backup.'}),el('div',{className:'btns'},add,rep,no));
     add.onclick=()=>{d.close();use(false)};rep.onclick=()=>{d.close();use(true)};no.onclick=()=>d.close()};
   addEventListener('change',()=>setTimeout(()=>saved().then(()=>status()),200));$('toLearn').addEventListener('click',()=>status());
   await saved();status();setInterval(()=>{if(!$('learn').hidden)status()},4000);

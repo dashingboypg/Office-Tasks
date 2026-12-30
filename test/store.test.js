@@ -28,3 +28,15 @@ test('a backup survives a new computer, adds only what is missing and refuses ot
   for(const x of ['{','[]','{"app":"office-data","facts":[]}',JSON.stringify({app:'office-tasks-backup',version:2,data:{}})])assert.ok(unpack(x).error);
   assert.equal(unpack('{"app":"office-tasks-backup","version":1,"data":{"facts":{"../x":{"text":"a"},"ok":{"text":5},"__proto__":{"text":"p"}}}}').count,0);
 });
+test('the claim register is unreadable without its password, finds the same bill twice and restores',()=>{
+  const reg=require('../claims'),{pack,unpack}=require('../backup'),dir=()=>fs.mkdtempSync(path.join(os.tmpdir(),'r-')),d=dir(),a=reg(d);
+  assert.ok(a.list().locked);assert.ok(a.enter('abc').error);assert.ok(a.enter('પાસવર્ડ૧').ok);
+  const c={patient:'પરીક્ષણ દર્દી',insNo:'1234567890',billNo:'No. 0012/A',billDate:'14/12/2026',claimed:9000,status:'Bad',extra:'x'},{id}=a.save(null,c);
+  assert.equal(a.list().rows[id].status,'Prepared');assert.equal(a.list().rows[id].extra,undefined);
+  assert.equal(a.save(null,{...c,billNo:'no 0012 a'}).twin.id,id);assert.ok(a.save(null,{...c,billNo:'13'}).id);assert.ok(a.save(null,{...c,billNo:''}).twin);assert.ok(a.save(null,{...c,insNo:'9'}).id);assert.ok(a.save(null,c,true).id);
+  assert.ok(a.save(id,{...c,status:'Returned',reason:'r'}).id);
+  const raw=fs.readFileSync(path.join(d,'claim-register.json'),'utf8');assert.ok(!raw.includes('1234567890')&&!raw.includes('પરીક્ષણ'));
+  const b=reg(d);assert.ok(b.enter('wrong-one').error);assert.ok(b.list().locked);assert.ok(b.enter('પાસવર્ડ૧').ok);assert.equal(b.list().rows[id].status,'Returned');b.close();assert.ok(b.save(null,c).locked);
+  const u=unpack(pack({},{},a.blob())),e=reg(dir());assert.ok(e.restore(u.register,false));assert.ok(e.enter('પાસવર્ડ૧').ok);assert.equal(Object.keys(e.list().rows).length,4);
+  assert.equal(e.restore(u.register,false),false);assert.equal(unpack(pack({},{},null)).register,null);a.close();e.close();
+});

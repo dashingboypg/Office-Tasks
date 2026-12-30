@@ -10,3 +10,4 @@ app/pdf.worker.js
 .env
 *backup*.json
 office-data.json
+claim-register*.json

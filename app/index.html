@@ -17,7 +17,7 @@ header{background:var(--stamp);color:#fff;padding:14px 20px;display:flex;flex-wr
 header h1{font-size:24px;line-height:1.1;font-weight:700;margin-inline-end:auto}header button{background:transparent;border-color:#ffffff80;color:#fff}header button.go{background:#fff;color:#3a2d91}
 #msg{padding:12px 20px;background:var(--mark);font-weight:500}
 </style>
-<header><h1>Office Tasks</h1><button id="install" hidden>Install on this computer</button><button id="toRead">Reading</button><button id="toTasks">Tasks</button><button id="toLearn">Office data</button><button id="again" hidden>New patient</button><button id="save" class="go" hidden>Download Word file</button></header>
+<header><h1>Office Tasks</h1><button id="install" hidden>Install on this computer</button><button id="toRead">Reading</button><button id="toReg">Register</button><button id="toTasks">Tasks</button><button id="toLearn">Office data</button><button id="again" hidden>New patient</button><button id="toBook" hidden>Add to register</button><button id="save" class="go" hidden>Download Word file</button></header>
 <div id="msg" role="status" hidden></div>
 <style>
 #start{min-height:calc(100vh - 76px);display:grid;place-content:center;gap:18px;padding:24px;background:var(--desk);justify-items:center;text-align:center}
@@ -31,7 +31,7 @@ header h1{font-size:24px;line-height:1.1;font-weight:700;margin-inline-end:auto}
 <label id="drop"><b id="dt">Drop the patient’s PDF here</b><span id="ds">or click to choose it. Photos (JPG, PNG) work too.</span><div id="bar" hidden><i></i></div><input id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="position:absolute;opacity:0;pointer-events:none"></label>
 <label class="ins">Instructions for this patient, if any. They come before everything else.<textarea id="note1" rows="2" placeholder="For example: the patient is his mother. The OPD date is probably 8 December."></textarea></label>
 <button id="stop" hidden>Stop reading</button><button id="blank">Fill in by hand</button>
-<small><span id="how"></span> No patient records are kept: closing the app clears them. Only office settings and the facts you approve in Office data stay.</small>
+<small><span id="how"></span> Closing the app clears the patient on screen. Only claims you add to the locked register, office settings and the facts you approve stay.</small>
 </main>
 <style>
 #tasks{display:grid;grid-template-columns:minmax(280px,.6fr) minmax(0,1.6fr);min-height:calc(100vh - 76px)}#tNew{background:var(--desk);padding:22px;display:grid;gap:12px;align-content:start}#tasks h2{font-size:22px;line-height:1.15;margin:0}#tList{padding:22px;display:grid;gap:10px;align-content:start}
@@ -42,6 +42,12 @@ header h1{font-size:24px;line-height:1.1;font-weight:700;margin-inline-end:auto}
 <main id="tasks" hidden><section id="tNew"><h2>Add a task</h2><label class="l">Task<textarea id="tTitle" rows="2" placeholder="For example: send the paybill to the treasury"></textarea></label><label class="l">Which work is this for?<select id="tJob"></select></label><label class="l">Repeat<select id="tRep"></select></label><label class="l">First due date (dd/mm/yyyy)<input type="text" id="tDate" inputmode="numeric"></label><label class="l">Comment<input type="text" id="tNote" maxlength="300"></label><button id="tAdd" class="go">Add task</button></section>
 <section id="tList"><div id="tNav"><h2 id="tMonth"></h2><button id="tPrev2">Previous month</button><button id="tNext2">Next month</button></div>
 <div id="tFoundBox" hidden><div class="hd"><h2 id="tFoundH"></h2></div><div id="tFound"></div></div><div id="tOldBox" hidden><div class="hd"><h2 id="tOldH"></h2></div><div id="tOld"></div></div><div class="hd"><h2 id="tPenH">Pending</h2></div><div id="tPen"></div><div class="hd"><h2 id="tDonH">Done</h2></div><div id="tDon"></div></section></main>
+<style>
+#register{padding:22px;max-width:1100px;margin:0 auto}#rOpen{min-height:60vh;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center}#rOpen h2{font-size:30px;line-height:1.1}#rOpen p{max-width:52ch;color:var(--soft)}#rBody{display:grid;gap:14px}#rBody[hidden]{display:none}#rTop{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#rTop h2{font-size:30px;margin-inline-end:auto}#rSum{font-weight:600}
+#register input,#register select{min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font:inherit}#register .filt input,#register .filt select,#register .ted input{width:100%}#register .l{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:500}
+</style>
+<main id="register" hidden><div id="rOpen"><h2>Claim register</h2><p>Every claim with its bill, amounts and status, and a warning if the same bill comes twice. It keeps patient names, so it is locked with a password.</p><button id="rGo" class="go">Open the register</button></div>
+<div id="rBody" hidden><div id="rTop"><h2>Claim register</h2><button id="rXls">Export to Excel</button><button id="rLock">Lock</button></div><p id="rSum"></p><div class="filt"><input type="text" id="rFind" aria-label="Search claims" placeholder="Search name, number, bill or reason"><select id="rStat" aria-label="Show status"></select></div><div id="rList"></div></div></main>
 <style>
 #learn{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);align-items:stretch;min-height:calc(100vh - 76px)}
 #feedCol{background:var(--desk);padding:22px;display:grid;gap:14px;align-content:start}#feedCol h2,#factCol h2{font-size:22px;line-height:1.15}#feedCol label.l{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:500}
@@ -55,7 +61,7 @@ header h1{font-size:24px;line-height:1.1;font-weight:700;margin-inline-end:auto}
 <label id="feed"><b>Drop files here</b><span>or click to choose. PDF, Word, Excel, photos, several at once.</span><span id="feedNow" role="status"></span><input id="feedFile" type="file" multiple accept=".pdf,.docx,.xlsx,.xlsm,.csv,.txt,.jpg,.jpeg,.png,.webp" style="position:absolute;opacity:0;pointer-events:none"></label>
 <button id="feedStop" hidden>Stop reading</button><datalist id="tags"></datalist><div id="queue"></div><button id="feedGo" class="go" hidden>Read files</button>
 <label class="l">Write your own instruction. It comes before everything the program has learned or read.<textarea id="ruleText" rows="3"></textarea></label><label class="l">Label<input type="text" id="ruleTag" list="tags" placeholder="For example: DA rate"></label><div class="two"><label class="l">Type<select id="kind"></select></label><button id="ruleAdd" class="go">Save</button></div>
-<p>Files are sent to Claude to be read, and are not kept. Only the short facts stay. Claude is told to leave out names and personal numbers, so check for them before you press Keep.</p><div id="backup"><h2>Backup</h2><p id="bkNow" role="status"></p><div class="btns"><button id="bkSave" class="go">Save backup file</button><button id="bkLoad">Load backup file</button></div><p id="bkAuto"></p><div class="btns"><button id="bkFolder">Back up automatically</button><button id="bkOff" hidden>Stop automatic backup</button></div><p>Holds what the program learned, your instructions, tasks and office settings. API keys and patient records are not in it. Keep it off this computer too, such as on a pen drive.</p></div></section>
+<p>Files are sent to Claude to be read, and are not kept. Only the short facts stay. Claude is told to leave out names and personal numbers, so check for them before you press Keep.</p><div id="backup"><h2>Backup</h2><p id="bkNow" role="status"></p><div class="btns"><button id="bkSave" class="go">Save backup file</button><button id="bkLoad">Load backup file</button></div><p id="bkAuto"></p><div class="btns"><button id="bkFolder">Back up automatically</button><button id="bkOff" hidden>Stop automatic backup</button></div><p>Holds what the program learned, your instructions, tasks and office settings. The claim register is included, still locked with its password. API keys are not. Keep it off this computer too, such as on a pen drive.</p></div></section>
 <section id="factCol"><div class="filt"><input type="text" id="find" aria-label="Search facts" placeholder="Search"><select id="showJob" aria-label="Show work"></select></div>
 <div class="hd"><h2 id="pendH">Waiting for your OK</h2><button id="keepAll" hidden>Keep all clear ones</button></div><div id="pend"></div><div class="hd"><h2 id="keptH">Learned</h2></div><div id="kept"></div></section></main>
 <style>
@@ -64,7 +70,7 @@ header h1{font-size:24px;line-height:1.1;font-weight:700;margin-inline-end:auto}
 #pgs{display:flex;gap:8px;padding:12px;overflow-x:auto}#pgs button{flex:none;min-width:44px;padding:8px 12px}#pgs [aria-pressed=true]{background:var(--stamp);color:#fff}
 #view{overflow:auto;padding:0 12px 12px}#view img{display:block;width:100%;background:#fff}#view.big img{width:190%;max-width:none}
 #side{padding:18px 22px 60px}#tabs{display:flex;gap:8px;margin-bottom:14px}#tabs [aria-pressed=true]{background:var(--stamp);color:#fff;border-color:var(--stamp)}
-#insBox{display:grid;gap:8px;justify-items:start;margin-bottom:16px}#notes{background:var(--mark);padding:12px 16px;margin-bottom:16px}#notes ul{margin:4px 0 0;padding-inline-start:20px}
+#papers{border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin-bottom:16px}#papers.warn{border-color:light-dark(#b39c00,#c9b024);background:light-dark(#fffbe0,#2c2810)}.hd2{display:flex;justify-content:space-between;align-items:center;gap:10px}.hd2 h2{font-size:19px}#papersL{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}.prow{display:flex;justify-content:space-between;align-items:center;gap:8px}.prow .inc{grid-column:auto}.prow button{padding:4px 10px;font-size:14px}#papers p{font-size:14px;color:var(--soft);margin-top:6px}#papersX{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font:inherit}#insBox{display:grid;gap:8px;justify-items:start;margin-bottom:16px}#notes{background:var(--mark);padding:12px 16px;margin-bottom:16px}#notes ul{margin:4px 0 0;padding-inline-start:20px}
 fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 22px;padding:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}legend{font-size:19px;font-weight:700;padding:0;padding-inline-end:12px}
 .f{display:grid;gap:4px;align-content:start}.f.w{grid-column:1/-1}.f label{font-size:14px;color:var(--soft);font-weight:500}.f input,.f select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field);font-weight:500}
 .f.chk input,.f.chk select{background:var(--mark);border-color:light-dark(#b39c00,#c9b024)}.f .why{font-size:14px;line-height:1.35}.f .ok{min-height:44px;font-size:14px;padding:4px 12px;justify-self:start}
@@ -74,11 +80,13 @@ fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 22px;padding:10px 0
 @media(max-width:900px){#work{grid-template-columns:minmax(0,1fr)}#scan{height:55vh;z-index:2;border-bottom:2px solid var(--ink)}#side{padding:16px}}@media(max-width:480px){fieldset{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="work" hidden><section id="scan" aria-label="Scanned pages"><div id="pgs"></div><div id="view"><img id="img" alt="Scanned page"></div></section>
-<section id="side"><div id="tabs"><button id="tEdit" aria-pressed="true">Check details</button><button id="tPrev" aria-pressed="false">Preview</button></div><div id="insBox"><label class="ins" style="width:100%">Your instructions for this patient. They come before everything else.<textarea id="note2" rows="2"></textarea></label><button id="noteGo">Apply instructions</button></div><div id="notes" hidden></div><form id="form" autocomplete="off"></form><div id="paper" hidden></div></section></div>
+<section id="side"><div id="tabs"><button id="tEdit" aria-pressed="true">Check details</button><button id="tPrev" aria-pressed="false">Preview</button></div><div id="papers"><div class="hd2"><h2 id="papersH">Papers</h2><button type="button" id="papersE">Change the list</button></div><div id="papersL"></div><textarea id="papersX" rows="7" aria-label="Papers every claim needs, one on each line" hidden></textarea><p id="papersT"></p></div><div id="insBox"><label class="ins" style="width:100%">Your instructions for this patient. They come before everything else.<textarea id="note2" rows="2"></textarea></label><button id="noteGo">Apply instructions</button></div><div id="notes" hidden></div><form id="form" autocomplete="off"></form><div id="paper" hidden></div></section></div>
 <script src="bridge.js"></script><script src="docx.js"></script><script src="jszip.js"></script>
 <script type="module">
 import {initLearn,JOBS} from './learn.js';
 import {initTasks,firstDue} from './tasks.js';
+import {initPapers} from './papers.js';
+import {initRegister} from './register.js';
 import {sanction,gu,words,parseD,num,ageAt,benefit,buildPages,makeDocx,REL} from './form.js';
 const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const relOpts=[['self','Self (worker is the patient)'],['father','Father'],['mother','Mother'],['wife','Wife'],['husband','Husband'],['son','Son'],['daughter','Daughter']];
@@ -90,13 +98,13 @@ const G=[
 ['Job',[['employer','Employer','9',{w:1}],['empAddr','Employer address','10',{w:1}],['occupation','Occupation','10'],['joinDate','Joining date','12'],['empPhone','Employer phone','11',{o:1}],['empMobile','Employer mobile','11',{o:1}]]],
 ['Treatment',[['diagnosis','Diagnosis','16',{w:1}],['hospital','Hospital','19',{w:1}],['opdDate','Outdoor (OPD) date','20'],['admit','Admitted on','20',{o:1}],['discharge','Discharged on','20',{o:1}],['opDate','Operation date','20',{o:1}],['eligFrom','Eligible from','15'],['eligTo','Eligible to','15']]],
 ['Bank',[['bank','Bank','30'],['bankBranch','Branch','30'],['accNo','Account number','30',{k:1}],['ifsc','IFSC code','30',{k:1}]]],
-['Amounts',[['claimed','Claimed by worker (₹)','31',{k:1}],['local','Lowest local market price (₹)',''],['cap','Rule book maximum (₹)',''],['recommended','Recommended by you (₹)','32']]],
+['Amounts',[['billNo','Bill number (for the register)','',{o:1}],['billDate','Bill date (for the register)','',{o:1}],['claimed','Claimed by worker (₹)','31',{k:1}],['local','Lowest local market price (₹)',''],['cap','Rule book maximum (₹)',''],['recommended','Recommended by you (₹)','32']]],
 ['Office settings',[['disp','Dispensary',''],['city','City',''],['branchOffice','Branch office','13'],['rule','Rule','26'],['device','Device in Gujarati',''],['deviceEn','Device in English',''],['docDate','Date on the letter','',{o:1}],['outNo','Outward number','',{o:1}],['pagesCount','Total pages submitted','37',{o:1}]]]];
 const OFFICE={disp:'ડી-૪૪',city:'અમદાવાદ',branchOffice:'ODHAV',rule:'3.30',device:'હિયરીંગ એઈડ',deviceEn:'HEARING AID',cap:''};
 const INC=[['undertaking','Worker’s undertaking to accept the lower price'],['dependency','Dependency declaration'],['nodup','No duplication certificate'],['verified','Claim verified certificate'],['used','Device in use certificate'],['price','Lowest local price certificate'],['condition','Device checked and working certificate']];
 const F=G.flatMap(g=>g[1]);
-let back='start',cnt={left:0,found:0};
-function label(){const n=+$('toLearn').dataset.n||0,k=cnt.left+cnt.found;$('toLearn').textContent=$('learn').hidden?'Office data'+(n?` (${n} new)`:''):'Back to patients';$('toTasks').textContent=$('tasks').hidden?'Tasks'+(k?` (${k})`:''):'Back to patients'}
+let claimId=null,back='start',cnt={left:0,found:0};
+function label(){const n=+$('toLearn').dataset.n||0,k=cnt.left+cnt.found;$('toLearn').textContent=$('learn').hidden?'Office data'+(n?` (${n} new)`:''):'Back to patients';$('toReg').textContent=$('register').hidden?'Register':'Back to patients';$('toBook').hidden=$('save').hidden;$('toBook').textContent=claimId?'Update register':'Add to register';$('toTasks').textContent=$('tasks').hidden?'Tasks'+(k?` (${k})`:''):'Back to patients'}
 let first={},v={},flags={},src={},touched={},incSet={},notes=[],pics=[],tiles=[],ctl=null,cur=0,made=0;
 const office=()=>{try{return{...OFFICE,...JSON.parse(localStorage.getItem('office')||'{}')}}catch{return{...OFFICE}}};
 const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
@@ -172,18 +180,18 @@ function preview(){
     put(e,p.runs);if(p.right){const m=el('em');m.style.cssText=`left:${Q(p.x)};text-indent:0`;put(m,p.right);e.append(m)}d.append(e)}
     return el('div',{className:'pg'},d)}));
 }
-const tab=p=>{$('paper').hidden=!p;$('form').hidden=p;$('insBox').hidden=p;$('tPrev').setAttribute('aria-pressed',p);$('tEdit').setAttribute('aria-pressed',!p);sync()};
+const tab=p=>{$('paper').hidden=!p;$('form').hidden=p;$('insBox').hidden=$('papers').hidden=p;$('tPrev').setAttribute('aria-pressed',p);$('tEdit').setAttribute('aria-pressed',!p);sync()};
 $('tPrev').onclick=()=>tab(true);$('tEdit').onclick=()=>tab(false);
 function show(i){if(!pics[i])return;cur=i;$('img').src=pics[i];[...$('pgs').children].forEach((b,j)=>b.dataset.i&&b.setAttribute('aria-pressed',+b.dataset.i===i))}
 function open(){
-  $('learn').hidden=$('tasks').hidden=true;$('start').hidden=true;$('work').hidden=false;$('again').hidden=$('save').hidden=false;label();
+  $('learn').hidden=$('tasks').hidden=$('register').hidden=true;$('start').hidden=true;$('work').hidden=false;$('again').hidden=$('save').hidden=false;label();
   $('scan').hidden=!pics.length;$('work').style.gridTemplateColumns=pics.length?'':'minmax(0,1fr)';
   const z=el('button',{textContent:'Zoom'});z.onclick=()=>{$('view').classList.toggle('big')};
   $('pgs').replaceChildren(...pics.map((_,i)=>{const b=el('button',{textContent:'Page '+(i+1)});b.dataset.i=i;b.onclick=()=>show(i);return b}),z);
-  show(0);derive();draw();tab(false);scrollTo(0,0);
+  show(0);derive();draw();tab(false);papers.draw();register.peek();scrollTo(0,0);
 }
-function reset(){ctl?.abort();pics.forEach(URL.revokeObjectURL);v={...office(),rel:'self',ipTitle:'શ્રી',sex:'પુરુષ',hospital:'જનરલ હોસ્પિટલ બાપુનગર'};flags={};first={};src={};touched={};incSet={};notes=[];pics=[];tiles=[]}
-function home(){reset();$('note1').value=$('note2').value='';$('start').hidden=false;$('work').hidden=true;$('again').hidden=$('save').hidden=true;idle();say('')}
+function reset(){ctl?.abort();pics.forEach(URL.revokeObjectURL);v={...office(),rel:'self',ipTitle:'શ્રી',sex:'પુરુષ',hospital:'જનરલ હોસ્પિટલ બાપુનગર'};flags={};first={};src={};touched={};incSet={};notes=[];pics=[];tiles=[];claimId=null;papers.reset()}
+function home(){reset();$('note1').value=$('note2').value='';$('start').hidden=false;$('work').hidden=true;$('again').hidden=$('save').hidden=true;idle();say('');label()}
 function idle(){$('dt').textContent='Drop the patient’s PDF here';$('ds').textContent='or click to choose it. Photos (JPG, PNG) work too.';$('bar').hidden=$('stop').hidden=true;$('blank').hidden=false;$('file').disabled=false;$('file').value=''}
 function busy(t,s,p){$('dt').textContent=t;$('ds').textContent=s;$('bar').hidden=false;$('bar').firstChild.style.width=p+'%';$('blank').hidden=true;$('file').disabled=true}
 
@@ -206,11 +214,13 @@ async function load(files){
     }else{const b=await createImageBitmap(f),s=Math.min(1,1500/b.width),c=el('canvas',{width:Math.round(b.width*s),height:Math.round(b.height*s)});c.getContext('2d').drawImage(b,0,0,c.width,c.height);await addCanvas(c)}
   }
 }
-const KEYS={ipName:'insured person full name in Gujarati script, given name then surname, e.g. રમેશભાઈ પટેલ (use the fullest name in the documents, no title)',insNo:'10-digit ESI insurance number',ipTitle:'શ્રી, શ્રીમતી or કુ.',ipDob:'insured person date of birth',phone:'worker mobile number, also if handwritten on the bill; never the shop number',mobile:'a second mobile of the worker, if any',address:'worker home address in English capitals; prefer the most complete one, which is often in the passbook',rel:'patient relation to the insured person: self, father, mother, wife, husband, son or daughter',patName:'patient full name in Gujarati script (only if not self)',patDob:'patient date of birth (only if not self)',sex:'patient sex: પુરુષ or સ્ત્રી',employer:'current employer name, English capitals',empAddr:'current employer address with PIN code, English capitals',occupation:'occupation, only if written',joinDate:'date of appointment with the current employer (not the registration date)',diagnosis:'diagnosis as the doctor wrote it, in English, both ears if given; no treatment advice',hospital:'treating hospital, in Gujarati script',opdDate:'date of the first outdoor visit on the OPD slip',admit:'admission date, only if an indoor patient',discharge:'discharge date',opDate:'operation date',bank:'bank name, English capitals',bankBranch:'bank branch name, English capitals',accNo:'bank account number, digits only',ifsc:'IFSC code (its 5th character is always zero)',claimed:'total amount on the bill, digits only',cap:'maximum amount allowed for this exact treatment or device, only from the office rules below, digits only; quote the rule in note',local:'lowest local market price for this exact model, only from the office rules below, digits only; quote it with its date in note'};
+const KEYS={ipName:'insured person full name in Gujarati script, given name then surname, e.g. રમેશભાઈ પટેલ (use the fullest name in the documents, no title)',insNo:'10-digit ESI insurance number',ipTitle:'શ્રી, શ્રીમતી or કુ.',ipDob:'insured person date of birth',phone:'worker mobile number, also if handwritten on the bill; never the shop number',mobile:'a second mobile of the worker, if any',address:'worker home address in English capitals; prefer the most complete one, which is often in the passbook',rel:'patient relation to the insured person: self, father, mother, wife, husband, son or daughter',patName:'patient full name in Gujarati script (only if not self)',patDob:'patient date of birth (only if not self)',sex:'patient sex: પુરુષ or સ્ત્રી',employer:'current employer name, English capitals',empAddr:'current employer address with PIN code, English capitals',occupation:'occupation, only if written',joinDate:'date of appointment with the current employer (not the registration date)',diagnosis:'diagnosis as the doctor wrote it, in English, both ears if given; no treatment advice',hospital:'treating hospital, in Gujarati script',opdDate:'date of the first outdoor visit on the OPD slip',admit:'admission date, only if an indoor patient',discharge:'discharge date',opDate:'operation date',bank:'bank name, English capitals',bankBranch:'bank branch name, English capitals',accNo:'bank account number, digits only',ifsc:'IFSC code (its 5th character is always zero)',billNo:'bill or invoice number, exactly as written',billDate:'date of the bill',claimed:'total amount on the bill, digits only',cap:'maximum amount allowed for this exact treatment or device, only from the office rules below, digits only; quote the rule in note',local:'lowest local market price for this exact model, only from the office rules below, digits only; quote it with its date in note'};
 const prompt=(how,office,mine)=>`These images are scans of one patient's documents for a medicine or medical-device reimbursement claim under the Employees' State Insurance scheme in Gujarat, India: usually an e-Pehchan card, an OPD slip, a referral form, a bill and a bank passbook, partly handwritten, in English, Gujarati and Hindi. ${how}
 
 Read them and reply with only one JSON object:
-{"fields":{"<key>":{"value":"...","page":1,"sure":true,"note":""}},"conflicts":["..."]}
+{"fields":{"<key>":{"value":"...","page":1,"sure":true,"note":""}},"papers":{"<paper>":1},"conflicts":["..."]}
+
+In "papers", list which of these papers are in the scan, each with the page number where it starts, using exactly these names: ${papers.ask()}. Leave out any that is not there. A hospital slip that sends the patient elsewhere is a referral form.
 
 Keys and what each holds:
 ${Object.entries(KEYS).map(([k,t])=>`- ${k}: ${t}`).join('\n')}
@@ -266,6 +276,7 @@ async function read(){
   try{return await s.json(prompt(how,learn.rules('Reimbursement'),mine()),{images,modelTier:'complex',signal:ctl.signal,cache:false})}finally{clearInterval(tick);$('stop').hidden=true}
 }
 function take(r){
+  papers.take(r?.papers,pics.length);
   const enums={rel:Object.keys(REL),ipTitle:['શ્રી','શ્રીમતી','કુ.'],sex:['પુરુષ','સ્ત્રી']};
   for(const k of Object.keys(KEYS)){const f=r?.fields?.[k];if(!f||f.value==null)continue;let x=String(f.value).trim();if(!x)continue;
     if(/^(insNo|accNo|phone|mobile)$/.test(k))x=x.replace(/\D/g,'');if(k==='ifsc')x=x.toUpperCase().replace(/\s/g,'');if(/^(claimed|cap|local)$/.test(k))x=String(num(x)||'');
@@ -299,12 +310,17 @@ $('save').onclick=async()=>{const b=$('save');b.disabled=true;
     if(!d){say('Saving is not available here. Open this app from your Claude account on the computer.');return}
     await d.save({filename:`Forwarding ${v.insNo||'draft'}.docx`,data:blob});
     const T={hospital:'hospital',employer:'employer',empAddr:'employer address',bank:'bank',bankBranch:'bank branch'},fix=Object.keys(T).filter(k=>first[k]&&v[k]&&first[k]!==v[k]).map(k=>({job:'Reimbursement',kind:'detail',text:`Write the ${T[k]} as "${v[k]}", not "${first[k]}".`,from:'Your correction'}));if(fix.length)learn.suggest(fix);
-    const left=F.filter(f=>problem(f[0])).length;say(left?`Saved. ${left} highlighted ${left===1?'detail is':'details are'} still unchecked or blank.`:'Saved. Open it in Word to print and sign.')}
+    const left=F.filter(f=>problem(f[0])).length;const miss=papers.missing(),pm=miss.length?` Missing papers: ${miss.join(', ')}.`:'';say(left?`Saved.${pm} ${left} highlighted ${left===1?'detail is':'details are'} still unchecked or blank.`:`Saved.${pm} Open it in Word to print and sign.`)}
   catch(e){if(e?.code!=='declined')say('The file could not be saved. Try again.')}finally{b.disabled=false}};
 const tasks=initTasks({$,el,say,jobs:JOBS,onCount:c=>{cnt=c;label();$('alert').hidden=!c.left&&!c.found;$('alert').textContent=c.left?`${c.left} ${c.left===1?'task is':'tasks are'} pending${c.overdue?`, ${c.overdue} overdue`:''}: ${c.next.join(', ')}${c.left>3?' and more':''}`:`${c.found} new ${c.found===1?'task was':'tasks were'} found in your files. Check them.`}});
+const papers=initPapers({$,el,say,show}),register=initRegister({$,el,say,onOpen:l=>papers.past(l)});
 const learn=initLearn({onTasks:l=>tasks.add(l.map(t=>({...t,start:t.start||firstDue(t.day,t.month,t.repeat)}))).catch(()=>0),$,el,say,sampler:()=>window.claude?.use?.('sample'),onFacts:f=>{const n=f.filter(x=>x.status==='pending'&&x.col!=='local').length;$('toLearn').dataset.n=n;label()}});
-const goTo=to=>{say('');const on=!$(to).hidden;if($('learn').hidden&&$('tasks').hidden)back=$('work').hidden?'start':'work';for(const i of ['learn','tasks','start','work'])$(i).hidden=true;$(on?back:to).hidden=false;$('save').hidden=$('again').hidden=!on||back!=='work';label();scrollTo(0,0)};
-$('toLearn').onclick=()=>goTo('learn');$('toTasks').onclick=$('alert').onclick=()=>goTo('tasks');
+const goTo=to=>{say('');const on=!$(to).hidden;if($('learn').hidden&&$('tasks').hidden&&$('register').hidden)back=$('work').hidden?'start':'work';for(const i of ['learn','tasks','register','start','work'])$(i).hidden=true;$(on?back:to).hidden=false;$('save').hidden=$('again').hidden=!on||back!=='work';label();scrollTo(0,0)};
+$('toLearn').onclick=()=>goTo('learn');$('toReg').onclick=()=>{goTo('register');if(!$('register').hidden)register.view()};
+$('toBook').onclick=async()=>{if(!v.insNo||!(v.rel==='self'?v.ipName:v.patName)){say('Fill in the patient’s name and insurance number first.');return}
+  const id=await register.put(claimId,{worker:v.ipName||'',insNo:v.insNo,patient:v.rel==='self'?v.ipName:v.patName,relation:v.rel,billNo:v.billNo||'',billDate:v.billDate||'',claimed:num(v.claimed),recommended:num(v.recommended),missing:papers.missing().join(', ')});
+  if(id){say(claimId?'Register updated.':'Added to the register.');claimId=id;label()}};
+$('toTasks').onclick=$('alert').onclick=()=>goTo('tasks');
 reset();
 const boot=d=>{if(d?.open){({flags={},touched={},incSet={},notes=[]}=d);v={...v,...d.v};open();say('The app was updated. Add the account number again.')}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):0;

@@ -17,9 +17,13 @@ Press **Reading** in the program to choose:
 
 ## Where things are kept
 
-Approved facts and tasks are in `office-data.json` in the program's own folder under `%APPDATA%`. API keys are encrypted by Windows. Patient records are not kept.
+Approved facts and tasks are in `office-data.json` in the program's own folder under `%APPDATA%`. API keys are encrypted by Windows. Claims are kept only if you add them to the register, `claim-register.json`, which is encrypted with your password. A forgotten password cannot be recovered.
 
 Never add patient papers, finished files or API keys to this repository.
+
+## Papers check and claim register
+
+While reading, the program lists which required papers are missing. You can change that list. **Add to register** keeps the claim with its bill, amounts and status, and warns when the same bill comes twice.
 
 ## Backup
 
@@ -29,7 +33,7 @@ In **Office data**, under Backup:
 - **Load backup file** brings it back after reinstalling or on another computer.
 - **Back up automatically** keeps a fresh copy in a folder you choose, such as a pen drive.
 
-API keys and patient records are not in the backup. Do not upload the backup to this public page.
+The claim register is in the backup, still locked with its password. API keys are not. Do not upload the backup to this public page.
 
 ## Change it
 

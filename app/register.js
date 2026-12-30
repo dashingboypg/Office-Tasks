@@ -1,0 +1,66 @@
+// Claim register screen: unlock, list, change and export to Excel.
+const ST=['Prepared','Sent','Returned','Sanctioned'];
+const p2=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return[p2(d.getDate()),p2(d.getMonth()+1),d.getFullYear()].join('/')};
+const okDate=s=>{const m=String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return false;const d=new Date(+m[3],m[2]-1,+m[1]);return d.getMonth()===m[2]-1&&d.getDate()===+m[1]};
+const money=n=>n?'₹'+Number(n).toLocaleString('en-IN'):'';
+export function xlsx(rows){ // one A4 landscape sheet, Normal margins, Nirmala UI and Cambria 11, title 14
+  const X=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const H=['Date','Worker','Insurance no.','Patient','Bill no.','Bill date','Claimed','Recommended','Sanctioned','Status','Status date','Reason or note'],W=[11,24,14,24,12,11,11,13,11,11,11,30],L=i=>String.fromCharCode(65+i);
+  const T=(r,i,s,st)=>`<c r="${L(i)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(s)}</t></is></c>`,gu=s=>/[\u0A80-\u0AFF]/.test(s)?3:2;
+  let r=3;const body=rows.map(c=>{r++;const t=[c.date,c.worker,c.insNo,c.patient,c.billNo,c.billDate,c.claimed,c.recommended,c.sanctioned,c.status,c.statusDate,[c.reason,c.note,c.missing&&'Missing: '+c.missing].filter(Boolean).map(x=>x.replace(/\.$/,'')).join('. ')];
+    return`<row r="${r}">${t.map((v,i)=>i>=6&&i<=8?(v?`<c r="${L(i)}${r}" s="4"><v>${Number(v)}</v></c>`:`<c r="${L(i)}${r}" s="4"/>`):T(r,i,v||'',gu(v||''))).join('')}</row>`}).join('');
+  const tot=rows.length?`<row r="${r+1}">${T(r+1,0,'Total',1)}${[6,7,8].map(i=>`<c r="${L(i)}${r+1}" s="5"><f>SUM(${L(i)}4:${L(i)}${r})</f><v>${rows.reduce((n,c)=>n+Number(c[['claimed','recommended','sanctioned'][i-6]]||0),0)}</v></c>`).join('')}</row>`:'';
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${T(1,0,'Claim register, '+today(),6)}</row><row r="3">${H.map((h,i)=>T(3,i,h,1)).join('')}</row>${body}${tot}</sheetData><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const F=(n,s,b)=>`<font>${b?'<b/>':''}<sz val="${s}"/><name val="${n}"/></font>`,bd='<left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/>';
+  const xf=(f,b,n,w)=>`<xf numFmtId="${n}" fontId="${f}" fillId="0" borderId="${b}" xfId="0" applyFont="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"${w?' wrapText="1"':''}/></xf>`;
+  const z=new window.JSZip(),R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/',D='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  z.file('[Content_Types].xml',D+`<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+  z.file('_rels/.rels',D+`<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',D+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Claims" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Claims!$3:$3</definedName></definedNames></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',D+`<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/styles.xml',D+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4">${F('Cambria',11)}${F('Cambria',11,1)}${F('Nirmala UI',11)}${F('Cambria',14,1)}</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${bd}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${xf(0,0,0)}${xf(1,1,0,1)}${xf(0,1,0,1)}${xf(2,1,0,1)}${xf(0,1,3)}${xf(1,1,3)}${xf(3,0,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  z.file('xl/worksheets/sheet1.xml',sheet);return z.generateAsync({type:'blob',compression:'DEFLATE'});
+}
+export function initRegister({$,el,say,onOpen}){
+  const os=window.office;let rows={},editing=null;
+  const L=(t,i)=>el('label',{className:'l'},t,i),lockd=async()=>{rows={};editing=null;await view()};
+  // Asks for the password; resolves true once the register is open.
+  const unlock=()=>new Promise(async yes=>{
+    const s=await os.reg('state');if(s.open){yes(true);return}let ok=false;
+    const a=el('input',{type:'password',autocomplete:'off'}),b=el('input',{type:'password',autocomplete:'off'}),bad=el('p',{className:'bad'}),go=el('button',{type:'submit',className:'go',textContent:s.exists?'Open':'Create the register'}),no=el('button',{type:'button',textContent:'Cancel'});
+    const f=el('form',{},el('label',{},'Password',a),...(s.exists?[]:[el('label',{},'Type it again',b)]),bad,el('div',{className:'btns'},go,no)),d=el('dialog',{className:'dlg'},el('h2',{textContent:s.exists?'Open the claim register':'Choose a password for the claim register'}),el('p',{textContent:s.exists?'It locks again after 15 minutes without use.':'The register keeps patient names, so it is locked. If you forget this password, nobody can open the register again. Write it down somewhere safe.'}),f);
+    document.body.append(d);d.addEventListener('close',()=>{d.remove();yes(ok)});no.onclick=()=>d.close();
+    f.onsubmit=async e=>{e.preventDefault();if(!s.exists&&a.value!==b.value){bad.textContent='The two passwords are different.';return}const r=await os.reg('enter',a.value);a.value=b.value='';if(r.error){bad.textContent=r.error;a.focus();return}ok=true;d.close()};d.showModal()});
+  const load=async()=>{const r=await os.reg('list');if(r.locked){rows={};return false}rows=r.rows;onOpen(reasons());return true};
+  const reasons=()=>[...new Set(Object.values(rows).filter(c=>c.reason).sort((a,b)=>key(b)-key(a)).map(c=>c.reason.trim().replace(/\.$/,'')))].slice(0,3);
+  const key=c=>{const [d,m,y]=(c.date||'').split('/');return(+y||0)*1e4+(+m||0)*100+(+d||0)};
+  const shown=()=>{const q=$('rFind').value.trim().toLowerCase(),s=$('rStat').value;return Object.entries(rows).filter(([,c])=>(!s||c.status===s)&&(!q||Object.values(c).join(' ').toLowerCase().includes(q))).sort((a,b)=>key(b[1])-key(a[1])||(b[0]>a[0]?1:-1))};
+  const save=async(id,c)=>{const r=await os.reg('save',id,c);if(r.locked){say('The register locked itself. Open it again.');await lockd();return false}if(r.error){say(r.error);return false}await load();draw();return true};
+  function row([id,c]){
+    const st=el('select',{},...ST.map(s=>el('option',{textContent:s})));st.value=c.status;st.setAttribute('aria-label','Status');st.onchange=()=>{if(st.value==='Returned'||st.value==='Sanctioned')editing=id;save(id,{...c,status:st.value,statusDate:today()})};
+    const ch=el('button',{type:'button',textContent:editing===id?'Close':'Change'});ch.onclick=()=>{editing=editing===id?null:id;draw()};
+    const bits=[c.date,'No. '+c.insNo,c.billNo&&'Bill '+c.billNo+(c.billDate?' of '+c.billDate:''),c.claimed&&'Claimed '+money(c.claimed),c.recommended&&'Recommended '+money(c.recommended),c.sanctioned&&'Sanctioned '+money(c.sanctioned),c.status!=='Prepared'&&c.statusDate&&c.status+' on '+c.statusDate].filter(Boolean).join(', ');
+    const box=el('div',{className:'task'+(c.status==='Returned'?' lateT':'')},el('div',{},el('b',{textContent:c.patient+(c.worker&&c.worker!==c.patient?` (worker ${c.worker})`:'')}),el('small',{textContent:bits}),...[c.reason&&'Returned for: '+c.reason,c.missing&&'Missing papers: '+c.missing,c.note].filter(Boolean).map(t=>el('small',{textContent:t}))),el('div',{className:'btns'},st,ch));
+    if(editing===id){const I=(v,o={})=>el('input',{type:'text',value:v||'',...o}),d=I(c.statusDate),a=I(c.sanctioned||''),re=I(c.reason,{maxLength:300}),mi=I(c.missing,{maxLength:300}),no=I(c.note,{maxLength:300}),ok=el('button',{type:'button',className:'go',textContent:'Save'}),del=el('button',{type:'button',textContent:'Delete'});let sure=0;
+      ok.onclick=async()=>{if(d.value&&!okDate(d.value.trim())){say('Write the date as dd/mm/yyyy.');return}say('');editing=null;if(!await save(id,{...c,statusDate:d.value.trim(),sanctioned:a.value.replace(/[^\d.]/g,''),reason:re.value.trim(),missing:mi.value.trim(),note:no.value.trim()}))editing=id};
+      del.onclick=async()=>{if(!sure){sure=1;del.textContent='Delete for good?';setTimeout(()=>{sure=0;del.textContent='Delete'},4000);return}editing=null;await os.reg('remove',id);if(await load())draw();else view()};
+      box.append(el('div',{className:'ted'},L('Date of this status (dd/mm/yyyy)',d),L('Sanctioned amount (₹)',a),L('Why it was returned',re),L('Missing papers',mi),L('Note',no),el('div',{className:'btns'},ok,del)))}
+    return box;
+  }
+  function draw(){const l=shown(),n=s=>Object.values(rows).filter(c=>c.status===s).length;$('rSum').textContent=ST.map(s=>`${s} ${n(s)}`).join(', ');
+    $('rList').replaceChildren(...(l.length?l.slice(0,300).map(row):[el('p',{className:'none',textContent:Object.keys(rows).length?'Nothing matches.':'No claims yet. Open a patient and press Add to register.'})]),...(l.length>300?[el('p',{className:'none',textContent:`Showing the newest 300 of ${l.length}. Search to find older ones.`})]:[]))}
+  async function view(){const s=await os.reg('state'),on=s.open&&await load();$('rOpen').hidden=on;$('rBody').hidden=!on;$('rGo').textContent=s.exists?'Open the register':'Create the register';if(on)draw();else $('rList').replaceChildren()}
+  $('rStat').append(el('option',{value:'',textContent:'All claims'}),...ST.map(s=>el('option',{textContent:s})));$('rFind').oninput=$('rStat').onchange=draw;
+  $('rGo').onclick=async()=>{if(await unlock())view()};$('rLock').onclick=async()=>{await os.reg('close');onOpen([]);lockd()};
+  $('rXls').onclick=async()=>{const l=shown().map(x=>x[1]).reverse();if(!l.length){say('There is nothing to export.');return}try{const d=await window.claude.use('downloads');await d.save({filename:'Claim register '+today().replace(/\//g,'-')+'.xlsx',data:await xlsx(l)});say('Excel file saved. It has patient names and is not locked, so keep it safe.')}catch(e){if(e?.code!=='declined')say('The file could not be saved. If it is open in Excel, close it and try again.')}};
+  setInterval(async()=>{if(!$('register').hidden&&!$('rBody').hidden&&!(await os.reg('state')).open){say('The register locked itself after 15 minutes.');onOpen([]);lockd()}},20000);
+  // Adds or updates the patient on screen. Resolves with the claim's id, or null.
+  async function put(id,c){
+    if(!await unlock())return null;await load();
+    let r=await os.reg('save',id&&rows[id]?id:null,id&&rows[id]?{...rows[id],...c,status:rows[id].status}:{...c,date:today(),status:'Prepared',statusDate:today()});
+    if(r.twin){const t=r.twin,pick=await new Promise(yes=>{let v=null;const B=(x,t,k)=>{const b=el('button',{type:'button',textContent:t,className:k||''});b.onclick=()=>{v=x;d.close()};return b},d=el('dialog',{className:'dlg'},el('h2',{textContent:'This bill may already be in the register'}),el('p',{textContent:`${t.patient}, bill ${t.billNo||'without a number'}${t.billDate?' of '+t.billDate:''}, claimed ${money(t.claimed)}. Added on ${t.date}, now ${t.status.toLowerCase()}.`}),el('div',{className:'btns'},B(null,'Stop','go'),B('same','It is the same claim, update it'),B('new','It is a different bill, add it')));document.body.append(d);d.addEventListener('close',()=>{d.remove();yes(v)});d.showModal()});
+      if(!pick)return null;r=pick==='same'?await os.reg('save',t.id,{...rows[t.id],...c}):await os.reg('save',null,{...c,date:today(),status:'Prepared',statusDate:today()},true)}
+    if(!r.id){say(r.error||'The claim could not be saved. Try again.');return null}await load();return r.id;
+  }
+  return{view,put,peek:async()=>{if((await os.reg('state')).open)await load()}};
+}
