@@ -18,3 +18,13 @@ test('ask builds both requests and maps failures',async()=>{
   assert.deepEqual(await ask({mode:'claude',key:'k'},'hi',[],f(401,{})),{code:'bad_key'});assert.deepEqual(await ask({mode:'gemini',key:'k'},'hi',[],f(429,{})),{code:'rate_limited'});
   assert.deepEqual(await ask({mode:'chat'},'hi',[]),{code:'not_granted'});
 });
+test('a backup survives a new computer, adds only what is missing and refuses other files',()=>{
+  const {pack,unpack}=require('../backup'),dir=()=>fs.mkdtempSync(path.join(os.tmpdir(),'b-'));
+  const a=make(dir());a.write('facts','f1','set',{text:'હિયરીંગ એઈડ મર્યાદા'});a.write('facts','f2','set',{text:'Rule two'});a.write('tasks','t1','set',{title:'Paybill',repeat:'monthly',done:{'2026-12':'x'}});
+  const file=pack(a.all(),{disp:'ડી-૪૪',cap:'5000',secret:'no'}),u=unpack(file);assert.equal(u.count,3);assert.deepEqual(u.office,{disp:'ડી-૪૪',cap:'5000'});
+  const d=dir(),b=make(d);assert.equal(b.restore(u.cols,true),3);assert.deepEqual(make(d).list('facts'),a.list('facts'));assert.equal(make(d).list('tasks').t1.done['2026-12'],'x');
+  const d2=dir(),c=make(d2);c.write('facts','own','set',{text:'Rule two'});c.write('inbox','new','set',{text:'Mine'});assert.equal(c.restore(unpack(file).cols,false),2);
+  assert.equal(Object.keys(c.list('facts')).length,2);assert.ok(c.list('inbox').new);assert.ok(fs.existsSync(path.join(d2,'before-restore.json')));
+  for(const x of ['{','[]','{"app":"office-data","facts":[]}',JSON.stringify({app:'office-tasks-backup',version:2,data:{}})])assert.ok(unpack(x).error);
+  assert.equal(unpack('{"app":"office-tasks-backup","version":1,"data":{"facts":{"../x":{"text":"a"},"ok":{"text":5},"__proto__":{"text":"p"}}}}').count,0);
+});

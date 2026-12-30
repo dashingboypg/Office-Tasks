@@ -47,4 +47,32 @@ addEventListener('DOMContentLoaded',()=>{refresh();document.getElementById('toRe
     const r=await os.saveSettings({mode:m,key:key.value.trim(),model:model.value.trim()});if(r?.error){bad.textContent=r.error;return}await refresh();d.close()};
 }});
 document.head.append(el('style',{textContent:'.dlg{width:min(620px,92vw);border:1px solid var(--line);border-radius:8px;padding:24px;background:var(--bg);color:var(--ink)}.dlg::backdrop{background:#0008}.dlg h2{font-size:24px;line-height:1.15;margin:0 0 12px}.dlg p{margin:10px 0}.dlg label{display:grid;gap:5px;margin:12px 0;font-weight:500}.dlg label.inc{display:flex;gap:10px}.dlg label[hidden]{display:none}.dlg input:not([type=checkbox]),.dlg select,.dlg textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font:inherit}.dlg .bad{color:light-dark(#b00020,#ff9aa8);font-weight:600}.dlg .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}'}));
+
+// Backup: save, load, and an automatic copy in a folder the person picks.
+const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const COLS=['facts','inbox','tasks','taskbox'],tell=t=>{const m=document.getElementById('msg');m.hidden=!t;m.textContent=t};
+const saved=()=>{let o={};try{o=JSON.parse(localStorage.getItem('office')||'{}')}catch{}return os.setOffice(o)};
+async function status(i){
+  const $=x=>document.getElementById(x);i=i||await os.backupInfo();const fresh=i.last&&i.last>=i.changed;
+  $('bkNow').textContent=i.error?'The last automatic backup failed. Check that the folder or drive is there.':!i.count?'Nothing learned yet. If you have a backup file, load it now.':!i.last?'Not backed up yet.':(fresh?'Backed up on ':'Changed since the last backup on ')+when(i.last)+'.';
+  $('bkNow').classList.toggle('warn',i.error||(i.count>0&&!fresh));
+  $('bkAuto').textContent=i.folder?'Automatic backup folder: '+i.folder:'Automatic backup is off. Choose a pen drive or a folder that syncs online, so a computer crash cannot take it too.';
+  $('bkFolder').textContent=i.folder?'Change folder':'Back up automatically';$('bkOff').hidden=!i.folder;
+}
+addEventListener('DOMContentLoaded',async()=>{
+  const $=x=>document.getElementById(x);
+  $('bkSave').onclick=async()=>{await saved();const r=await os.backupSave();tell(r.error||(r.ok?'Backup saved.':''));status()};
+  $('bkFolder').onclick=async()=>{await saved();const i=await os.backupFolder();tell(i.problem||(i.old?'An older backup was in that folder. It was kept under a new name.':''));status(i)};
+  $('bkOff').onclick=async()=>status(await os.backupFolder(true));
+  $('bkLoad').onclick=async()=>{const r=await os.backupPick();if(r.error){tell(r.error);return}if(r.count===undefined)return;
+    const use=async all=>{const x=await os.backupRestore(all);if(x.error){tell(x.error);return}
+      if(x.office&&Object.keys(x.office).length)try{localStorage.setItem('office',JSON.stringify(x.office))}catch{}
+      for(const c of COLS)await fire(c);tell(`Backup loaded. ${x.n} ${x.n===1?'item was':'items were'} ${all?'restored':'added'}. Office settings apply from the next patient.`);status()};
+    if(!r.have){use(true);return}
+    const add=el('button',{type:'button',className:'go',textContent:'Add what is missing'}),rep=el('button',{type:'button',textContent:'Replace everything here'}),no=el('button',{type:'button',textContent:'Cancel'});
+    const d=dialog('Load this backup?',el('p',{textContent:`The backup${when(r.saved)?' from '+when(r.saved):''} has ${r.count} ${r.count===1?'item':'items'}. This computer already has ${r.have}.`}),el('p',{textContent:'Adding keeps everything here and brings in only what is not here yet. Replacing removes what is here and uses only the backup.'}),el('div',{className:'btns'},add,rep,no));
+    add.onclick=()=>{d.close();use(false)};rep.onclick=()=>{d.close();use(true)};no.onclick=()=>d.close()};
+  addEventListener('change',()=>setTimeout(()=>saved().then(()=>status()),200));$('toLearn').addEventListener('click',()=>status());
+  await saved();status();setInterval(()=>{if(!$('learn').hidden)status()},4000);
+});
 }

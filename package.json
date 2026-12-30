@@ -1,7 +1,7 @@
 {
   "name": "office-tasks",
   "productName": "Office Tasks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Prepares the reimbursement forwarding file from a patient's papers",
   "author": "dashingboypg",
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "in.dashingboypg.officetasks",
-    "files": ["main.js", "preload.js", "store.js", "ask.js", "app/**"],
+    "files": ["main.js", "preload.js", "store.js", "ask.js", "backup.js", "app/**"],
     "directories": { "output": "dist" },
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "artifactName": "Office-Tasks-setup.${ext}" }

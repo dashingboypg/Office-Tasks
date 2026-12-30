@@ -8,3 +8,5 @@ app/pdf.worker.js
 *.docx
 *.xlsx
 .env
+*backup*.json
+office-data.json
